@@ -1,0 +1,17 @@
+[
+ {
+  "entry": "2026-12-26",
+  "close": "2027-01-05",
+  "buy": [
+   "AMDUSDT",
+   "HYPEUSDT",
+   "BNBUSDT"
+  ],
+  "sell": [
+   "EVAAUSDT",
+   "GOOGLUSDT",
+   "1000PEPEUSDT"
+  ],
+  "data_to": "2026-12-24"
+ }
+]
