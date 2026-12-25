@@ -1,0 +1,22 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สัญญาณ M3</title>
+<style>
+:root{--bg:#fff;--fg:#111;--line:#ddd;--buy:#067647;--sell:#b42318;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--line:#333;--buy:#4ade80;--sell:#f87171}}
+body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;max-width:640px;margin:auto;padding:16px}
+.row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.BUY{color:var(--buy);font-weight:700}.SELL{color:var(--sell);font-weight:700}a{color:inherit}
+details{margin-top:24px}#warn{color:var(--sell)}
+</style>
+<h2>สัญญาณล่าสุด</h2><p id="when">กำลังโหลด…</p><p id="warn"></p><div id="now"></div>
+<p>Stop: BUY = ราคาเข้า × 0.85 · SELL (Short) = ราคาเข้า × 1.15<br>ไม่มีราคาเป้า ปิดเมื่อครบ 10 วันหรือโดน Stop<br>กรองเฉพาะคริปโตจากรายชื่อที่เขียนไว้ สัญญาหุ้นใหม่อาจหลุดมา ให้เช็กก่อน<br>ใช้เทรดบนกระดาษเท่านั้น</p>
+<details><summary>สัญญาณย้อนหลัง (ดูวันปิด)</summary><div id="old"></div></details>
+<script>
+const at=d=>new Date(d+'T00:00:00Z'),th=d=>at(d).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'})+' 07:00';
+const rows=(s,side)=>s[side.toLowerCase()].map(c=>`<div class="row"><span class="${side}">${side}</span><a target="_blank" href="https://www.tradingview.com/chart/?symbol=BINANCE:${c}.P">${c}</a></div>`).join('');
+fetch('signals.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{
+const s=l[0];when.textContent=`เข้า ${th(s.entry)} · ปิด ${th(s.close)}`;now.innerHTML=rows(s,'BUY')+rows(s,'SELL');
+if(Date.now()>at(s.entry).getTime()+864e5)warn.textContent='⚠️ สัญญาณนี้เก่าแล้ว ห้ามใช้เข้าไม้ ตรวจแท็บ Actions';
+old.innerHTML=l.slice(1).map(x=>`<p>เข้า ${th(x.entry)} → ปิด ${th(x.close)}</p>`+rows(x,'BUY')+rows(x,'SELL')).join('')
+}).catch(()=>when.textContent='ยังไม่มีสัญญาณ ให้รัน Actions ครั้งแรกก่อน');
+</script></html>
