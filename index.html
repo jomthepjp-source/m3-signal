@@ -8,7 +8,7 @@ body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;max-wid
 .BUY{color:var(--buy);font-weight:700}.SELL{color:var(--sell);font-weight:700}a{color:inherit}
 </style>
 <h2>สัญญาณ M3</h2><p id="msg">กำลังดึงข้อมูลจาก Binance…</p><div id="out"></div>
-<p>Stop: BUY = ราคาเข้า × 0.85 · SELL (Short) = ราคาเข้า × 1.15<br>ปิดเมื่อครบ 10 วันหรือโดน Stop · ใช้เทรดบนกระดาษ</p>
+<p>ช่องราคาเข้าใส่ราคาตอนเปิดหน้าไว้ให้ <b>แก้เป็นราคาที่เข้าได้จริง</b> แล้ว Stop จะคำนวณใหม่<br>Stop: BUY = ราคาเข้า × 0.85 · SELL (Short) = ราคาเข้า × 1.15<br>ปิดเมื่อครบ 10 วันหรือโดน Stop · ใช้เทรดบนกระดาษ</p>
 <script>
 const DAY=864e5,API='https://fapi.binance.com/fapi/v1/';
 const NON=new Set('XAU XAG XPT XPD PAXG CL BZ NATGAS COPPER SNDK MU SOXL SOXS SPCX SKHYNIX SKHY KORU DRAM SNXX EWY MRVL INTC CRCL MUU QQQ SAMSUNG NBIS'.split(' ').map(x=>x+'USDT'));
@@ -22,7 +22,11 @@ function pick(bars,end){
  const o=top.sort((a,b)=>sc(a)-sc(b));return{BUY:o.slice(-3).reverse(),SELL:o.slice(0,3)};
 }
 async function get(p){const r=await fetch(API+p);if(!r.ok)throw new Error('Binance ตอบรหัส '+r.status);return r.json()}
-function show(title,s){return'<h3>'+title+'</h3>'+['BUY','SELL'].map(k=>s[k].map(c=>`<div class="row"><span class="${k}">${k}</span><a target="_blank" href="https://www.tradingview.com/chart/?symbol=BINANCE:${c}.P">${c}</a></div>`).join('')).join('')}
+const SIZE=8,fmt=x=>+x.toPrecision(5);let PX={};
+function calc(el,side){const p=+el.value,n=el.parentNode.querySelector('small');
+ n.textContent=p>0?`Stop ${fmt(p*(side==='BUY'?0.85:1.15))} · จำนวน ${fmt(SIZE/p)} (มูลค่า $${SIZE}) · ไม่มี Take profit`:''}
+function show(title,s){return'<h3>'+title+'</h3>'+['BUY','SELL'].map(k=>s[k].map(c=>{const p=PX[c];
+ return`<div class="row"><span class="${k}">${k}</span><div><a target="_blank" href="https://www.tradingview.com/chart/?symbol=BINANCE:${c}.P">${c}</a><br>ราคาเข้า <input size="10" inputmode="decimal" value="${p||''}" oninput="calc(this,'${k}')"><br><small>${p?`Stop ${fmt(p*(k==='BUY'?0.85:1.15))} · จำนวน ${fmt(SIZE/p)} (มูลค่า $${SIZE}) · ไม่มี Take profit`:''}</small></div></div>`}).join('')).join('')}
 async function main(){
  const info=await get('exchangeInfo'),today=Math.floor(info.serverTime/DAY);
  const syms=info.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL'&&x.quoteAsset==='USDT'&&(!x.underlyingType||x.underlyingType==='COIN')).map(x=>x.symbol);
@@ -31,6 +35,7 @@ async function main(){
   const k=await get(`klines?symbol=${encodeURIComponent(s)}&interval=1d&limit=45`);
   bars[s]={};for(const r of k){const d=r[0]/DAY;if(d<today)bars[s][d]=[+r[7],+r[10]]}
   msg.textContent=`กำลังดึงข้อมูล ${++done}/${syms.length}`}}));
+ for(const t of await get('ticker/price'))PX[t.symbol]=+t.price;
  const th=d=>new Date(d*DAY).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short'})+' 07:00';
  out.innerHTML=show('เข้า '+th(today+1),pick(bars,today))+show('ของวันนี้ (เวลาเข้า '+th(today)+')',pick(bars,today-1));
  msg.textContent='อัปเดตเมื่อ '+new Date().toLocaleString('th-TH');
