@@ -1,4 +1,4 @@
-name: signals
+name: .github/workflows/signals
 on:
   workflow_dispatch:
   schedule:
