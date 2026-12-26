@@ -1,5 +1,20 @@
 [
  {
+  "entry": "2026-12-27",
+  "close": "2027-01-06",
+  "buy": [
+   "SPYUSDT",
+   "AMDUSDT",
+   "BTCUSDT"
+  ],
+  "sell": [
+   "GOOGLUSDT",
+   "EVAAUSDT",
+   "NVDAUSDT"
+  ],
+  "data_to": "2026-12-25"
+ },
+ {
   "entry": "2026-12-26",
   "close": "2027-01-05",
   "buy": [
