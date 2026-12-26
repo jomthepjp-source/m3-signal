@@ -1,0 +1,41 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CROWD + CARRY</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:640px;margin:auto;padding:16px}
+div.r{padding:12px 0;border-bottom:1px solid #8884}b.BUY{color:#12a150}b.SELL{color:#e5484d}a{color:inherit}</style>
+<h2>CROWD + CARRY</h2><p id="msg">กำลังดึงข้อมูลจาก Binance…</p><div id="out"></div>
+<p>ไม้ละ $10 · ถือ 10 วัน · Stop 15% · ข้าม BTC/ETH แล้ว<br>หยุดเปิดไม้ใหม่ถ้าขาดทุนสะสมถึง $200 · ใช้เทรดบนกระดาษ · <a href="./">หน้า M3</a></p>
+<script>
+const DAY=864e5,HOST='https://fapi.binance.com/';
+const NON=new Set('XAU XAG XPT XPD PAXG CL BZ NATGAS COPPER SNDK MU SOXL SOXS SPCX SKHYNIX SKHY KORU DRAM SNXX EWY MRVL INTC CRCL MUU QQQ SAMSUNG NBIS'.split(' ').map(x=>x+'USDT'));
+const SKIP=['BTCUSDT','ETHUSDT'];
+function universe(bars,end){
+ const days=[...Array(40)].map((_,i)=>end-40+i),med=a=>{a=[...a].sort((x,y)=>x-y);return(a[14]+a[15])/2};
+ return Object.keys(bars).filter(s=>!NON.has(s)&&days.every(d=>bars[s][d]>0))
+  .map(s=>[s,med(days.slice(-30).map(d=>bars[s][d]))]).sort((a,b)=>b[1]-a[1]).slice(0,20).map(x=>x[0]);
+}
+// val ต่ำ = BUY, val สูง = SELL (ทั้ง CROWD และ CARRY)
+function choose(top,val){const o=top.filter(s=>Number.isFinite(val[s])&&!SKIP.includes(s)).sort((a,b)=>val[a]-val[b]);return{BUY:o[0],SELL:o[o.length-1]}}
+async function get(p){const r=await fetch(HOST+p);if(!r.ok)throw new Error('Binance ตอบรหัส '+r.status);return r.json()}
+const fmt=x=>+x.toPrecision(5);
+function calc(el,k){const p=+el.value;el.parentNode.querySelector('small').textContent=p>0?`Stop ${fmt(p*(k==='BUY'?0.85:1.15))} · จำนวน ${fmt(10/p)}`:''}
+async function main(){
+ const info=await get('fapi/v1/exchangeInfo'),today=Math.floor(info.serverTime/DAY);
+ const syms=info.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL'&&x.quoteAsset==='USDT'&&(!x.underlyingType||x.underlyingType==='COIN')).map(x=>x.symbol);
+ const bars={};let i=0,n=0;
+ await Promise.all([...Array(6)].map(async()=>{while(i<syms.length){const s=syms[i++];
+  bars[s]={};for(const r of await get(`fapi/v1/klines?symbol=${encodeURIComponent(s)}&interval=1d&limit=45`)){const d=r[0]/DAY;if(d<today)bars[s][d]=+r[7]}
+  msg.textContent=`กำลังดึงข้อมูล ${++n}/${syms.length}`}}));
+ const top=universe(bars,today),crowd={},carry={},y=(today-1)*DAY,end=today*DAY-1;
+ for(const s of top){const q=`symbol=${encodeURIComponent(s)}`;
+  const a=await get(`futures/data/globalLongShortAccountRatio?${q}&period=1h&startTime=${y}&endTime=${end}&limit=30`);
+  if(a.length)crowd[s]=a.reduce((t,x)=>t+ +x.longShortRatio,0)/a.length;
+  const f=await get(`fapi/v1/fundingRate?${q}&startTime=${(today-3)*DAY}&endTime=${end}&limit=100`);
+  if(f.length)carry[s]=f.reduce((t,x)=>t+ +x.fundingRate,0)}
+ const px={};for(const t of await get('fapi/v1/ticker/price'))px[t.symbol]=+t.price;
+ const th=new Date((today+1)*DAY).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short'});
+ out.innerHTML=`<h3>เข้า ${th} 07:00</h3>`+[['CROWD',choose(top,crowd)],['CARRY',choose(top,carry)]].map(([name,p])=>['BUY','SELL'].map(k=>{const c=p[k];if(!c)return`<div class="r">${name}: ไม่มีข้อมูล</div>`;
+  return`<div class="r">${name} <b class="${k}">${k}</b> <a target="_blank" href="https://www.tradingview.com/chart/?symbol=BINANCE:${c}.P">${c}</a><br>ราคาเข้า <input size="10" inputmode="decimal" value="${px[c]||''}" oninput="calc(this,'${k}')"><br><small>${px[c]?`Stop ${fmt(px[c]*(k==='BUY'?0.85:1.15))} · จำนวน ${fmt(10/px[c])}`:''}</small></div>`}).join('')).join('');
+ msg.textContent='อัปเดตเมื่อ '+new Date().toLocaleString('th-TH');
+}
+main().catch(e=>{msg.textContent='ดึงข้อมูลไม่สำเร็จ: '+e.message});
+</script></html>
