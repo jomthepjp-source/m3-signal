@@ -1,5 +1,20 @@
 [
  {
+  "entry": "2027-01-02",
+  "close": "2027-01-12",
+  "buy": [
+   "ZECUSDT",
+   "ANTUSDT",
+   "TQQQUSDT"
+  ],
+  "sell": [
+   "1000PEPEUSDT",
+   "XRPUSDT",
+   "ENAUSDT"
+  ],
+  "data_to": "2026-12-31"
+ },
+ {
   "entry": "2027-01-01",
   "close": "2027-01-11",
   "buy": [
